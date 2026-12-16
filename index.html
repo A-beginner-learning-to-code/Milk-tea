@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>今天喝什么奶茶 · 门店版</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body {
+    background: linear-gradient(145deg, #fdf4e3 0%, #f8e9d2 100%);
+    min-height: 100vh; display: flex; align-items: center;
+    justify-content: center; padding: 16px;
+    font-family: 'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;
+}
+.card {
+    background: rgba(255,255,255,0.78); backdrop-filter: blur(12px);
+    border-radius: 56px; padding: 32px 28px 38px;
+    max-width: 560px; width: 100%; text-align: center;
+    box-shadow: 0 30px 40px -20px rgba(80,45,20,0.3);
+}
+.cup-icon { font-size: 3.6rem; margin-bottom: 4px; }
+h1 { font-size: 2rem; color: #4b2e21; margin-bottom: 8px; display: flex; align-items: center; justify-content: center; gap: 12px; }
+h1 span { background: #ddb892; color: #3a261a; font-size: 1rem; padding: 4px 12px; border-radius: 40px; font-weight: 400; }
+.subhead { font-size: 0.95rem; color: #8b6b51; margin-bottom: 24px; border-bottom: 1px dashed #d9c2ad; padding-bottom: 18px; }
+.result-area { background: #fffbf4; border-radius: 44px; padding: 24px 12px; margin: 10px 0 20px; border: 1px solid #f0e0ce; min-height: 180px; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; }
+.result-area.rolling { background: #fef6e9; }
+.drink-emoji { font-size: 2.3rem; margin-bottom: 4px; display: inline-block; }
+.result-area.rolling .drink-emoji { animation: spinEmoji 0.4s infinite linear; }
+@keyframes spinEmoji { 0%{transform:rotate(0) scale(1)} 25%{transform:rotate(15deg) scale(1.08)} 50%{transform:rotate(0) scale(1)} 75%{transform:rotate(-15deg) scale(1.08)} 100%{transform:rotate(0) scale(1)} }
+.drink-name { font-size: 2.4rem; font-weight: 800; color: #5a3e2b; margin-bottom: 6px; }
+.result-area.rolling .drink-name { animation: flashName 0.25s infinite alternate; color: #b87c4b; }
+@keyframes flashName { 0%{opacity:.7;transform:scale(.98)} 100%{opacity:1;transform:scale(1.04)} }
+.brand-tag { font-size: 0.9rem; font-weight: 600; color: #fff8f0; background: linear-gradient(135deg,#c49a7a,#a67c5b); padding: 5px 20px; border-radius: 30px; margin-bottom: 8px; display: inline-block; }
+.brand-tag.hidden { display: none; }
+.drink-desc { font-size: 0.9rem; color: #9c7b62; background: #f2e6da; padding: 6px 18px; border-radius: 30px; }
+.button-group { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; margin: 18px 0 8px; }
+.btn { border: none; background: #c7a287; color: #2c1d12; font-size: 1.05rem; font-weight: 500; padding: 16px 24px; border-radius: 60px; cursor: pointer; flex: 1 0 auto; min-width: 140px; }
+.btn-primary { background: #ab7e5b; color: #fff8f0; font-weight: 600; font-size: 1.1rem; }
+.btn-primary:disabled { opacity: 0.6; background: #9c7f66; cursor: not-allowed; }
+.btn-pause { background: #dbb594; color: #2c1d12; font-weight: 600; }
+.btn-pause:disabled { opacity: 0.4; background: #c1a185; cursor: not-allowed; }
+.btn-secondary { background: #e9dbcf; color: #4b3628; }
+.history-badge { font-size: 0.8rem; background: #dac5b1; color: #2f2016; border-radius: 50px; padding: 6px 14px; margin-top: 12px; display: inline-block; }
+.footer-note { margin-top: 28px; font-size: 0.8rem; color: #b8a18d; border-top: 1px solid #e9d9cb; padding-top: 20px; }
+.modal-overlay { position: fixed; inset: 0; background: rgba(60,40,25,0.55); display: none; align-items: center; justify-content: center; z-index: 100; padding: 20px; }
+.modal-overlay.show { display: flex; }
+.modal-box { background: #fffbf4; border-radius: 40px; padding: 32px 28px; max-width: 440px; width: 100%; text-align: center; animation: slideUp 0.3s cubic-bezier(0.34,1.56,0.64,1); max-height: 85vh; overflow-y: auto; }
+@keyframes slideUp { from{transform:translateY(30px) scale(.95);opacity:0} to{transform:translateY(0) scale(1);opacity:1} }
+.modal-emoji { font-size: 3rem; margin-bottom: 8px; }
+.modal-title { font-size: 1.4rem; font-weight: 700; color: #4b2e21; margin-bottom: 6px; }
+.modal-sub { font-size: 0.95rem; color: #8b6b51; margin-bottom: 16px; }
+.modal-drink { background: #f5eadf; border-radius: 24px; padding: 12px 16px; margin-bottom: 16px; display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.m-name { font-size: 1.2rem; font-weight: 700; color: #5a3e2b; }
+.m-brand { font-size: 0.8rem; color: #fff8f0; background: linear-gradient(135deg,#c49a7a,#a67c5b); padding: 3px 12px; border-radius: 20px; }
+.modal-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+.modal-btn { flex: 1 0 130px; border: none; border-radius: 50px; padding: 15px 20px; font-size: 1rem; font-weight: 600; cursor: pointer; }
+.modal-btn.retry { background: #e9dbcf; color: #4b3628; }
+.modal-btn.satisfied { background: linear-gradient(135deg,#d99f6c,#c17d48); color: #fff8f0; }
+.address-box { margin-bottom: 16px; text-align: left; }
+.address-box label { font-size: 0.85rem; color: #8b6b51; display: block; margin-bottom: 6px; }
+.address-box input { width: 100%; padding: 14px 18px; border-radius: 40px; border: 1px solid #e0cfbf; font-size: 1rem; background: #fff; outline: none; }
+.address-box input:focus { border-color: #c49a7a; }
+.platform-actions { display: flex; flex-direction: column; gap: 12px; margin-top: 4px; }
+.platform-btn { border: none; border-radius: 50px; padding: 16px 20px; font-size: 1.05rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; }
+.platform-btn.meituan { background: #ffd100; color: #2b1d0e; }
+.platform-btn.eleme { background: #0095ff; color: #fff; }
+.platform-btn.cancel { background: #e9dbcf; color: #4b3628; }
+.platform-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.store-list { text-align: left; margin: 12px 0; max-height: 260px; overflow-y: auto; }
+.store-item { background: #f5eadf; border-radius: 20px; padding: 14px 16px; margin-bottom: 10px; cursor: pointer; transition: all 0.15s; border: 2px solid transparent; }
+.store-item:hover { background: #efe0d0; }
+.store-item.selected { border-color: #c17d48; background: #fdf0e4; }
+.store-item .s-name { font-weight: 700; color: #4b2e21; font-size: 0.98rem; }
+.store-item .s-addr { font-size: 0.8rem; color: #9c7b62; margin-top: 4px; }
+.store-item .s-dist { font-size: 0.75rem; color: #b08c6a; margin-top: 2px; }
+.loading-text { font-size: 0.9rem; color: #8b6b51; padding: 20px 0; }
+.copy-toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background: rgba(60,40,25,0.9); color: #fff; padding: 10px 24px; border-radius: 40px; font-size: 0.9rem; opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 200; }
+.copy-toast.show { opacity: 1; }
+@media (max-width: 480px) { .card { padding: 24px 16px 30px; border-radius: 40px; } .drink-name { font-size: 1.9rem; } .btn { padding: 14px 16px; font-size: 0.95rem; min-width: 100px; } .modal-box { padding: 24px 20px; border-radius: 32px; } .modal-title { font-size: 1.2rem; } }
+</style>
+</head>
+<body>
+<div class="card">
+    <div class="cup-icon">🧋🍵🧋</div>
+    <h1>今天喝什么？<span>随机</span></h1>
+    <div class="subhead">✨ 每个选择都是命运的奶茶 ✨</div>
+    <div class="result-area" id="resultArea">
+        <div class="drink-emoji" id="drinkEmoji">🥤</div>
+        <div class="drink-name" id="drinkName">点击按钮</div>
+        <div class="brand-tag hidden" id="brandTag">品牌</div>
+        <div class="drink-desc" id="drinkDesc">今日份奶茶运势</div>
+    </div>
+    <div class="button-group">
+        <button class="btn btn-primary" id="pickBtn">🎲 开始抽选</button>
+        <button class="btn btn-pause" id="pauseBtn" disabled>⏸️ 暂停</button>
+        <button class="btn btn-secondary" id="resetBtn">🔄 重置</button>
+    </div>
+    <div class="history-badge">🧋 你已经选了 <span id="pickCount">0</span> 次奶茶</div>
+    <div class="footer-note">☕ 灵感来自奶茶星人 · 🐾 每一杯都快乐</div>
+</div>
+
+<div class="modal-overlay" id="satisfyModal">
+    <div class="modal-box">
+        <div class="modal-emoji">🧋</div>
+        <div class="modal-title">抽到啦！满意吗？</div>
+        <div class="modal-sub">不满意可以再抽一次～</div>
+        <div class="modal-drink">
+            <span class="m-name" id="modalDrinkName">珍珠奶茶</span>
+            <span class="m-brand" id="modalDrinkBrand">蜜雪冰城</span>
+        </div>
+        <div class="modal-actions">
+            <button class="modal-btn retry" id="retryBtn">😕 不满意，再抽</button>
+            <button class="modal-btn satisfied" id="satisfiedBtn">😋 满意，去点单</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="storeModal">
+    <div class="modal-box">
+        <div class="modal-emoji">📍</div>
+        <div class="modal-title">查附近门店</div>
+        <div class="modal-sub">输入你的位置，帮你找附近的门店</div>
+        <div class="modal-drink">
+            <span class="m-name" id="storeDrinkName">珍珠奶茶</span>
+            <span class="m-brand" id="storeDrinkBrand">蜜雪冰城</span>
+        </div>
+        <div class="address-box">
+            <label>📍 你的地址（如：北京朝阳区三里屯）</label>
+            <input type="text" id="addressInput" placeholder="输入详细地址或商圈名称">
+        </div>
+        <button class="platform-btn eleme" id="searchStoreBtn" style="width:100%;margin-bottom:12px;">🔍 搜索附近门店</button>
+        <div id="storeListContainer"></div>
+        <div class="platform-actions" id="platformActions" style="display:none;">
+            <button class="platform-btn meituan" id="meituanBtn">🟡 美团外卖</button>
+            <button class="platform-btn eleme" id="elemeBtn">🔵 饿了么</button>
+        </div>
+        <div class="platform-actions" style="margin-top:10px;">
+            <button class="platform-btn cancel" id="storeCancelBtn">↩️ 返回</button>
+        </div>
+    </div>
+</div>
+
+<div class="copy-toast" id="copyToast">提示</div>
+
+<script>
+// 注意：前后端同源后，API_BASE 用空字符串
+const API_BASE = '';
+
+const milkTeaList = [
+    { name: '多肉葡萄', emoji: '🍇', brand: '喜茶', desc: '巨峰葡萄+奶盖，果香爆炸' },
+    { name: '芝芝莓莓', emoji: '🍓', brand: '喜茶', desc: '草莓+芝士奶盖，酸甜浓郁' },
+    { name: '烤黑糖波波牛乳', emoji: '🖤', brand: '喜茶', desc: '黑糖挂壁+波波，经典必点' },
+    { name: '霸气芝士草莓', emoji: '🍓', brand: '奈雪的茶', desc: '新鲜草莓+芝士奶盖' },
+    { name: '霸气橙子', emoji: '🍊', brand: '奈雪的茶', desc: '一整颗橙子，维C满满' },
+    { name: '鸭屎香奶茶', emoji: '🍵', brand: '奈雪的茶', desc: '凤凰单丛茶底，清香回甘' },
+    { name: '冰鲜柠檬水', emoji: '🍋', brand: '蜜雪冰城', desc: '4元快乐水，清爽解渴' },
+    { name: '珍珠奶茶', emoji: '🧋', brand: '蜜雪冰城', desc: '经典波霸，性价比之王' },
+    { name: '摇摇奶昔', emoji: '🥤', brand: '蜜雪冰城', desc: '奶昔+果酱，摇一摇更好喝' },
+    { name: '杨枝甘露', emoji: '🥭', brand: '茶百道', desc: '芒果+西柚+西米，港式经典' },
+    { name: '豆乳玉麒麟', emoji: '🫘', brand: '茶百道', desc: '豆乳+乌龙茶，香浓顺滑' },
+    { name: '西瓜啵啵', emoji: '🍉', brand: '茶百道', desc: '西瓜果肉+脆啵啵，夏日限定' },
+    { name: '芝士四季春', emoji: '🌿', brand: '古茗', desc: '四季春茶底+咸香奶盖' },
+    { name: '超A芝士葡萄', emoji: '🍇', brand: '古茗', desc: '葡萄果肉+芝士奶盖' },
+    { name: '芋泥啵啵奶绿', emoji: '🍠', brand: '古茗', desc: '绵密芋泥+啵啵，料足满足' },
+    { name: '血糯米奶茶', emoji: '🍚', brand: '沪上阿姨', desc: '血糯米+奶茶，暖胃饱腹' },
+    { name: '绿豆牛乳冰', emoji: '🫘', brand: '沪上阿姨', desc: '绿豆沙+牛乳，清凉解暑' },
+    { name: '烧仙草奶茶', emoji: '🌱', brand: '书亦烧仙草', desc: '仙草冻+花生+红豆，料多满足' },
+    { name: '珍珠奶茶', emoji: '🧋', brand: 'CoCo都可', desc: '经典波霸，Q弹有嚼劲' },
+    { name: '奶茶三兄弟', emoji: '🥤', brand: 'CoCo都可', desc: '珍珠+布丁+仙草，一杯三享' },
+    { name: '波霸奶茶', emoji: '🧋', brand: '一点点', desc: '大颗波霸，自由选甜度' },
+    { name: '四季奶青', emoji: '🍵', brand: '一点点', desc: '四季春+奶青，清爽不腻' },
+    { name: '伯牙绝弦', emoji: '🎋', brand: '霸王茶姬', desc: '茉莉雪芽+鲜奶，茶香浓郁' },
+    { name: '生椰拿铁', emoji: '🥥', brand: '瑞幸', desc: '椰浆+咖啡，丝滑提神' },
+    { name: '白桃乌龙', emoji: '🍑', brand: '茶颜悦色', desc: '白桃果香，乌龙茶底' }
+];
+
+const $ = id => document.getElementById(id);
+const resultArea = $('resultArea'), drinkEmoji = $('drinkEmoji'), drinkName = $('drinkName');
+const brandTag = $('brandTag'), drinkDesc = $('drinkDesc');
+const pickBtn = $('pickBtn'), pauseBtn = $('pauseBtn'), resetBtn = $('resetBtn');
+const pickCountSpan = $('pickCount');
+const satisfyModal = $('satisfyModal'), modalDrinkName = $('modalDrinkName'), modalDrinkBrand = $('modalDrinkBrand');
+const retryBtn = $('retryBtn'), satisfiedBtn = $('satisfiedBtn');
+const storeModal = $('storeModal'), storeDrinkName = $('storeDrinkName'), storeDrinkBrand = $('storeDrinkBrand');
+const addressInput = $('addressInput'), searchStoreBtn = $('searchStoreBtn');
+const storeListContainer = $('storeListContainer'), platformActions = $('platformActions');
+const meituanBtn = $('meituanBtn'), elemeBtn = $('elemeBtn'), storeCancelBtn = $('storeCancelBtn');
+const copyToast = $('copyToast');
+
+let pickCount = 0, lastPickedIndex = -1, isRolling = false, isPaused = false;
+let rollTimer = null, currentIndex = -1, selectedStore = null, nearbyStores = [];
+
+function updateCounter() { pickCountSpan.textContent = pickCount; }
+
+function randomIndexExcludingLast() {
+    const total = milkTeaList.length;
+    let idx;
+    if (lastPickedIndex !== -1 && total > 1) {
+        do { idx = Math.floor(Math.random() * total); } while (idx === lastPickedIndex);
+    } else idx = Math.floor(Math.random() * total);
+    return idx;
+}
+
+function displayByIndex(index, descText) {
+    const item = milkTeaList[index];
+    drinkEmoji.textContent = item.emoji || '🧋';
+    drinkName.textContent = item.name || '经典奶茶';
+    drinkDesc.textContent = descText !== undefined ? descText : (item.desc || '');
+    brandTag.textContent = '🏷️ ' + (item.brand || '');
+    brandTag.classList.remove('hidden');
+}
+
+function clearTimers() { if (rollTimer) { clearInterval(rollTimer); rollTimer = null; } }
+
+function resetButtonStates() {
+    pickBtn.textContent = '🎲 开始抽选'; pickBtn.disabled = false;
+    pauseBtn.textContent = '⏸️ 暂停'; pauseBtn.disabled = true;
+    resetBtn.disabled = false;
+}
+
+function startRolling() {
+    clearTimers();
+    const total = milkTeaList.length;
+    isRolling = true; isPaused = false;
+    resultArea.classList.remove('paused', 'pop');
+    resultArea.classList.add('rolling');
+    pickBtn.disabled = true; pauseBtn.disabled = false; pauseBtn.textContent = '⏸️ 暂停';
+    currentIndex = randomIndexExcludingLast();
+    displayByIndex(currentIndex, '🌀 滚动中 ...');
+    rollTimer = setInterval(() => {
+        if (isPaused || !isRolling) return;
+        let nextIdx;
+        do { nextIdx = Math.floor(Math.random() * total); } while (nextIdx === currentIndex);
+        currentIndex = nextIdx;
+        displayByIndex(nextIdx, '🌀 滚动中 ...');
+    }, 90);
+}
+
+function pauseRolling() {
+    if (!isRolling || isPaused) return;
+    clearTimers(); isRolling = false; isPaused = true;
+    resultArea.classList.remove('rolling'); resultArea.classList.add('paused');
+    pickBtn.textContent = '▶️ 继续抽选'; pickBtn.disabled = false;
+    pauseBtn.textContent = '✅ 确认'; pauseBtn.disabled = false;
+    displayByIndex(currentIndex, '⏸️ 已暂停 · 确认或继续');
+}
+
+function resumeRolling() {
+    if (!isPaused) return;
+    const total = milkTeaList.length;
+    isPaused = false; isRolling = true;
+    resultArea.classList.remove('paused'); resultArea.classList.add('rolling');
+    pickBtn.textContent = '🎲 开始抽选'; pickBtn.disabled = true;
+    pauseBtn.textContent = '⏸️ 暂停'; pauseBtn.disabled = false;
+    displayByIndex(currentIndex, '🌀 滚动中 ...');
+    clearTimers();
+    rollTimer = setInterval(() => {
+        if (isPaused || !isRolling) return;
+        let nextIdx;
+        do { nextIdx = Math.floor(Math.random() * total); } while (nextIdx === currentIndex);
+        currentIndex = nextIdx;
+        displayByIndex(nextIdx, '🌀 滚动中 ...');
+    }, 90);
+}
+
+function confirmSelection(index) {
+    lastPickedIndex = index;
+    const item = milkTeaList[index];
+    displayByIndex(index);
+    pickCount += 1; updateCounter();
+    resultArea.classList.remove('rolling', 'paused');
+    resultArea.classList.add('pop');
+    setTimeout(() => resultArea.classList.remove('pop'), 450);
+    isRolling = false; isPaused = false;
+    clearTimers(); resetButtonStates();
+    modalDrinkName.textContent = item.name;
+    modalDrinkBrand.textContent = item.brand || '未知品牌';
+    satisfyModal.classList.add('show');
+}
+
+retryBtn.addEventListener('click', () => {
+    satisfyModal.classList.remove('show');
+    setTimeout(() => startRolling(), 180);
+});
+
+satisfiedBtn.addEventListener('click', () => {
+    satisfyModal.classList.remove('show');
+    const item = milkTeaList[currentIndex];
+    storeDrinkName.textContent = item.name;
+    storeDrinkBrand.textContent = item.brand || '未知品牌';
+    addressInput.value = '';
+    storeListContainer.innerHTML = '';
+    platformActions.style.display = 'none';
+    selectedStore = null;
+    nearbyStores = [];
+    storeModal.classList.add('show');
+});
+
+storeCancelBtn.addEventListener('click', () => storeModal.classList.remove('show'));
+
+searchStoreBtn.addEventListener('click', async () => {
+    const address = addressInput.value.trim();
+    if (!address) { showToast('请输入地址'); return; }
+    const item = milkTeaList[currentIndex];
+    const brand = item.brand;
+    searchStoreBtn.disabled = true;
+    searchStoreBtn.textContent = '🔍 搜索中...';
+    storeListContainer.innerHTML = '<div class="loading-text">正在查找附近门店...</div>';
+    platformActions.style.display = 'none';
+
+    try {
+        const resp = await fetch(`${API_BASE}/api/store?address=${encodeURIComponent(address)}&brand=${encodeURIComponent(brand)}`);
+        const data = await resp.json();
+
+        if (data.error) {
+            storeListContainer.innerHTML = `<div class="loading-text">❌ ${data.error}</div>`;
+        } else if (!data.stores || data.stores.length === 0) {
+            storeListContainer.innerHTML = '<div class="loading-text">😢 附近5公里没找到门店，可直接用下方平台搜索</div>';
+            platformActions.style.display = 'flex';
+        } else {
+            nearbyStores = data.stores;
+            renderStoreList(nearbyStores);
+            platformActions.style.display = 'flex';
+        }
+    } catch (e) {
+        storeListContainer.innerHTML = `<div class="loading-text">❌ 请求失败：${e.message}<br>请确认后端已启动</div>`;
+    }
+    searchStoreBtn.disabled = false;
+    searchStoreBtn.textContent = '🔍 搜索附近门店';
+});
+
+function renderStoreList(stores) {
+    storeListContainer.innerHTML = '';
+    stores.forEach((s) => {
+        const div = document.createElement('div');
+        div.className = 'store-item';
+        div.innerHTML = `
+            <div class="s-name">${s.name}</div>
+            <div class="s-addr">📍 ${s.address || '地址未知'}</div>
+            <div class="s-dist">📏 距离约 ${s.distance || '?'} 米</div>
+        `;
+        div.addEventListener('click', () => {
+            document.querySelectorAll('.store-item').forEach(el => el.classList.remove('selected'));
+            div.classList.add('selected');
+            selectedStore = s;
+        });
+        storeListContainer.appendChild(div);
+    });
+}
+
+async function jumpToPlatform(platform) {
+    const item = milkTeaList[currentIndex];
+    const brand = item.brand || '';
+    const storeName = selectedStore ? selectedStore.name : '';
+    try {
+        const resp = await fetch(`${API_BASE}/api/platform_url?platform=${platform}&brand=${encodeURIComponent(brand)}&store_name=${encodeURIComponent(storeName)}`);
+        const data = await resp.json();
+        if (data.url) {
+            window.location.href = data.url;
+            storeModal.classList.remove('show');
+        } else {
+            showToast('生成链接失败');
+        }
+    } catch (e) {
+        const kw = encodeURIComponent(storeName ? `${brand} ${storeName}` : brand);
+        const url = platform === 'meituan'
+            ? `https://h5.waimai.meituan.com/waimai/mindex/search?keyword=${kw}`
+            : `https://h5.ele.me/search/?keyword=${kw}`;
+        window.location.href = url;
+        storeModal.classList.remove('show');
+    }
+}
+
+meituanBtn.addEventListener('click', () => jumpToPlatform('meituan'));
+elemeBtn.addEventListener('click', () => jumpToPlatform('eleme'));
+
+function showToast(msg) {
+    copyToast.textContent = msg;
+    copyToast.classList.add('show');
+    setTimeout(() => copyToast.classList.remove('show'), 1800);
+}
+
+pickBtn.addEventListener('click', () => {
+    if (isPaused) resumeRolling();
+    else if (!isRolling) startRolling();
+});
+
+pauseBtn.addEventListener('click', () => {
+    if (isPaused) { clearTimers(); confirmSelection(currentIndex); }
+    else pauseRolling();
+});
+
+resetBtn.addEventListener('click', () => {
+    clearTimers(); isRolling = false; isPaused = false;
+    currentIndex = -1; lastPickedIndex = -1;
+    pickCount = 0; updateCounter();
+    drinkEmoji.textContent = '🥤'; drinkName.textContent = '点击按钮';
+    brandTag.classList.add('hidden'); drinkDesc.textContent = '今日份奶茶运势';
+    resultArea.classList.remove('rolling', 'paused', 'pop');
+    resetButtonStates();
+    satisfyModal.classList.remove('show');
+    storeModal.classList.remove('show');
+});
+
+updateCounter();
+</script>
+</body>
+</html>
